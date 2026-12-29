@@ -61,6 +61,12 @@
   }
   /* 3D honeycomb canvas */
   #hex3d{position:absolute;inset:0;z-index:1;display:block;opacity:.9}
+  /* phones: a still honeycomb picture instead of the 3D animation (faster opening) */
+  .hero.static #hex3d{display:none}
+  .hero.static{background:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cg fill='none' stroke='%23c98a3a' stroke-opacity='.45' stroke-width='2'%3E%3Cpath d='M28 66L0 50V17L28 1l28 16v33z'/%3E%3Cpath d='M28 66v32'/%3E%3C/g%3E%3C/svg%3E") center/56px 97px,
+      radial-gradient(circle at 50% 30%,rgba(201,138,58,.16),transparent 60%),
+      var(--ink)}
   .hero::after{
     content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
     background:radial-gradient(ellipse at 50% 55%,transparent 30%,rgba(16,19,15,.78) 78%);
@@ -812,7 +818,6 @@
   </div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 /* ───────── GALLERY DATA (metadata only — images live once in the DOM) ───────── */
 const GAL = [{"n": "HC Core Raw Material", "d": "Expanded kraft paper honeycomb — the foundation of every LWT product. Thousands of interlocking hexagonal cells, engineered for compressive strength.", "c": "Raw Material"}, {"n": "L-Shape Corner Buffer", "d": "L-profile corner and edge protector. Replaces foam and Thermocole corner pieces — same protection, 100% recyclable.", "c": "Buffer Piece"}, {"n": "Circular Die-Cut Buffer", "d": "Precision die-cut circular cavity buffer. Holds cylindrical components securely in packaging — no movement, no damage.", "c": "Custom Buffer"}, {"n": "X-Cut Buffer Panel", "d": "Four-corner X-cut panel buffer — locks into box corners for 360° protection. Simple fold, strong hold.", "c": "Buffer Piece"}, {"n": "Custom Cavity vs Thermocole", "d": "Paper honeycomb custom cavity buffer alongside its Thermocole equivalent. Same fit. Same protection. Zero plastic waste.", "c": "⭐ Comparison"}, {"n": "Multi-Cell Partition Tray", "d": "Individual cell partition tray — each product in its own protected compartment. Ideal for small components, bottles, and fragile items.", "c": "Packaging Tray"}, {"n": "V-Shape Angle Buffer", "d": "V-profile angle buffer for protecting sharp edges and corners. Engineered to absorb impact from all directions.", "c": "Buffer Piece"}, {"n": "Multi-Hole Punch Buffer", "d": "Multi-aperture buffer panel — punched to hold multiple cylindrical or round components simultaneously in a single piece.", "c": "Custom Buffer"}, {"n": "Single Circular Buffer", "d": "Single large circular cut-out buffer — precision engineered to cradle one component without movement or vibration during transit.", "c": "Custom Buffer"}, {"n": "Rectangular Slot Buffer", "d": "Rectangular slot buffer — holds components with specific protrusions or handles. Custom die-cut to exact product profile.", "c": "Custom Buffer"}, {"n": "U-Channel Buffer", "d": "U-channel profile buffer — wraps around the base of products for stable, upright transit. Ideal for motors, pumps, and industrial components.", "c": "Buffer Piece"}, {"n": "H-Shape Buffer", "d": "H-profile structural buffer — creates a rigid bridge support for heavy components. Load-bearing and lightweight simultaneously.", "c": "Buffer Piece"}, {"n": "L-Slot Buffer", "d": "L-slot buffer with rectangular aperture — designed for products with specific mounting brackets or protruding elements.", "c": "Custom Buffer"}];
@@ -931,8 +936,28 @@ const io=new IntersectionObserver((entries)=>{
 },{threshold:.2});
 document.querySelectorAll('.prod,.greenpath').forEach(el=>io.observe(el));
 
-/* ───────── 3D HONEYCOMB HERO (Three.js) ───────── */
+/* ───────── 3D HONEYCOMB HERO (Three.js) ─────────
+   Phones / small screens: no 3D, a still honeycomb picture (CSS .hero.static).
+   Computers: three.js is loaded only after the page has finished opening. */
 (function(){
+  const heroEl=document.querySelector('.hero');
+  const smallScreen=window.matchMedia('(max-width:900px), (pointer:coarse)').matches;
+  if(smallScreen){heroEl.classList.add('static');return;}
+  function loadThree(){
+    const s=document.createElement('script');
+    s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    s.async=true;
+    s.onload=start3D;
+    s.onerror=function(){heroEl.classList.add('static');};
+    document.head.appendChild(s);
+  }
+  function later(){
+    if('requestIdleCallback' in window){requestIdleCallback(loadThree,{timeout:2000});}
+    else{setTimeout(loadThree,300);}
+  }
+  if(document.readyState==='complete'){later();}else{window.addEventListener('load',later);}
+})();
+function start3D(){
   if(typeof THREE==='undefined')return;
   const canvas=document.getElementById('hex3d');
   const hero=document.querySelector('.hero');
@@ -1029,7 +1054,7 @@ document.querySelectorAll('.prod,.greenpath').forEach(el=>io.observe(el));
     renderer.render(scene,camera);
   }
   if(noMotion){snapAssembled();renderer.render(scene,camera);}else{frame();}
-})();
+}
 </script>
 </body>
 </html>
